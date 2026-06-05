@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+/*
+  Work Orders Dashboard — "operations control room" theme.
+  Anchored on the event brand slate (#0F172A) with an amber "energy" accent
+  and status-coded colors. Dark by default for a dense, data-forward console.
+*/
+
+@theme {
+  --color-bg: #0a0f1c;
+  --color-surface: #0f1626;
+  --color-surface-2: #16213a;
+  --color-elevated: #1b2740;
+  --color-border: #1f2c46;
+  --color-border-strong: #2c3d5e;
+
+  --color-fg: #e9eef9;
+  --color-muted: #9aa8c2;
+  --color-subtle: #61708e;
+
+  --color-brand: #f59e0b;
+  --color-brand-2: #f97316;
+  --color-cool: #38bdf8;
+
+  --color-open: #38bdf8;
+  --color-progress: #fbbf24;
+  --color-overdue: #fb7185;
+  --color-completed: #34d399;
+  --color-hold: #a78bfa;
+
+  --color-crit: #f43f5e;
+  --color-high: #fb923c;
+  --color-med: #fbbf24;
+  --color-low: #64748b;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-card: 14px;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  /* Subtle control-room grid + glow. */
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(245, 158, 11, 0.08), transparent 70%),
+    linear-gradient(rgba(31, 44, 70, 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(31, 44, 70, 0.35) 1px, transparent 1px);
+  background-size: 100% 100%, 44px 44px, 44px 44px;
+  background-attachment: fixed;
+}
+
+/* Branded energy gradient for emphasis text and accents. */
+.text-energy {
+  background: linear-gradient(90deg, var(--color-brand), var(--color-brand-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bg-energy {
+  background: linear-gradient(90deg, var(--color-brand), var(--color-brand-2));
+}
+
+/* Thin, themed scrollbars for the dense panels. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: 99px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Soft pulse for the live indicator dot. */
+@keyframes ping-soft {
+  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.5); }
+  70% { box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+.animate-pulse-dot {
+  animation: ping-soft 2s ease-out infinite;
+}
+
+/* Detail pop-up entrance. */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-fade {
+  animation: fade-in 0.15s ease-out;
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-modal {
+  animation: modal-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-dot,
+  .animate-fade,
+  .animate-modal {
+    animation: none;
+  }
+}

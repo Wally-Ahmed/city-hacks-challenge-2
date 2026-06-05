@@ -446,6 +446,36 @@ export function DetailPanel({
             </div>
           )}
         </div>
+
+        {/* Student change-requests — append-only notes from students (read-only here) */}
+        <div className="border-t border-border/60 py-3">
+          <div className="mb-2 flex items-center gap-1.5">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-3.5 text-subtle">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span className="text-[11px] uppercase tracking-wide text-subtle">
+              Student notes{notes.length ? ` (${notes.length})` : ""}
+            </span>
+          </div>
+          {notes.length === 0 ? (
+            <div className="text-xs text-subtle">No student change-requests yet.</div>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {notes.map((n, i) => (
+                <li
+                  key={i}
+                  className="rounded-lg border border-border/60 bg-surface-2 px-3 py-2"
+                >
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] text-subtle">{n.phone}</span>
+                    <span className="text-[11px] text-subtle">{formatDate(n.createdAt)}</span>
+                  </div>
+                  <p className="whitespace-pre-wrap text-sm text-fg">{n.note}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
 
       {/* Footer actions */}

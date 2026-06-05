@@ -3,8 +3,7 @@
 // per-phone conversation stored in Mongo and reply with TwiML. A proposed
 // report is confirmed by the student replying "YES".
 
-import type Anthropic from "@anthropic-ai/sdk";
-import { runAgent, type ReportProposal } from "@/lib/ai";
+import { runAgent, type ReportProposal, type AgentMessage } from "@/lib/ai";
 import { createWorkOrder, getCompanyUsers } from "@/lib/criticalasset";
 import {
   collections,
@@ -98,8 +97,11 @@ export async function POST(request: Request) {
   const turns = [...history, { role: "user", content: bodyText, at: new Date() }];
   const recent = turns.slice(-20);
   const firstUser = recent.findIndex((m) => m.role === "user");
-  const apiMessages: Anthropic.MessageParam[] = (firstUser >= 0 ? recent.slice(firstUser) : recent).map(
-    (m) => ({ role: m.role as "user" | "assistant", content: m.content }),
+  const apiMessages: AgentMessage[] = (firstUser >= 0 ? recent.slice(firstUser) : recent).map(
+    (m): AgentMessage =>
+      m.role === "assistant"
+        ? { role: "assistant", content: m.content }
+        : { role: "user", content: m.content },
   );
 
   let reply = "Thanks — tell me a bit more?";

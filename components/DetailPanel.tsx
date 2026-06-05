@@ -74,7 +74,10 @@ export function DetailPanel({
   const id = workOrder?.id ?? null;
 
   // Reset + (re)load attachments whenever the selected order changes.
+  // Advisory set-state-in-effect: these resets are intentional on id change
+  // (a key-based remount would change behavior), so scope the rule off here.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMode("view");
     setError(null);
     setConfirmDelete(false);

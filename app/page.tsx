@@ -49,6 +49,9 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
+    // Load dashboard data once on mount. The advisory set-state-in-effect rule
+    // flags load()'s synchronous setLoading(true); this fetch-on-mount is intended.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
 

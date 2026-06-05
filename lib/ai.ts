@@ -1,12 +1,13 @@
-// The student-intake AI agent: Claude with a tool-use loop. Server-only.
+// The student-intake AI agent: OpenAI with a tool-use loop. Server-only.
 // Tools: match_location (resolve "where" → a real locationId), list_student_orders
-// (multi-order disambiguation), propose_report (finalize a polished report).
+// (multi-order disambiguation), add_change_request (append to an existing order),
+// propose_report (finalize a polished report).
 
-import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 import { getLocations } from "@/lib/criticalasset";
 import { addChangeRequest, getStudentByPhone } from "@/lib/mongo";
 
-const MODEL = process.env.AI_MODEL ?? "claude-sonnet-4-6";
+const MODEL = process.env.OPENAI_MODEL ?? process.env.AI_MODEL ?? "gpt-4o";
 
 export const SERVICE_CATEGORIES = [
   "hvac",
@@ -46,6 +47,9 @@ export interface AgentResult {
   proposal: ReportProposal | null;
 }
 
+/** Provider-agnostic chat message shape (OpenAI format) the routes build. */
+export type AgentMessage = OpenAI.Chat.Completions.ChatCompletionMessageParam;
+
 function systemPrompt(ctx: AgentContext): string {
   return `You are the intake assistant for CriticalAsset facilities at a NYC school building portfolio. A student is reporting a maintenance problem. Be warm, brief, and efficient.
 
@@ -70,70 +74,81 @@ Returning students / changes to an existing order: if the student wants to add c
   }`;
 }
 
-const tools: Anthropic.Tool[] = [
+const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = [
   {
-    name: "match_location",
-    description:
-      "Resolve a free-text place (building/room) to known CriticalAsset locations. Returns candidate locations with ids. Call before proposing a report.",
-    input_schema: {
-      type: "object",
-      properties: {
-        query: {
-          type: "string",
-          description: "The place described, e.g. 'room 304' or 'the gym'.",
+    type: "function",
+    function: {
+      name: "match_location",
+      description:
+        "Resolve a free-text place (building/room) to known CriticalAsset locations. Returns candidate locations with ids. Call before proposing a report.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: {
+            type: "string",
+            description: "The place described, e.g. 'room 304' or 'the gym'.",
+          },
         },
+        required: ["query"],
       },
-      required: ["query"],
     },
   },
   {
-    name: "list_student_orders",
-    description:
-      "List work orders already linked to this student (phone on file). Use to disambiguate when they reference an existing request.",
-    input_schema: { type: "object", properties: {} },
+    type: "function",
+    function: {
+      name: "list_student_orders",
+      description:
+        "List work orders already linked to this student (phone on file). Use to disambiguate when they reference an existing request.",
+      parameters: { type: "object", properties: {} },
+    },
   },
   {
-    name: "add_change_request",
-    description:
-      "Append a note (APPEND-ONLY) to an existing work order the student already created. Use after disambiguating with list_student_orders. Never deletes or overwrites anything.",
-    input_schema: {
-      type: "object",
-      properties: {
-        work_order_id: { type: "string" },
-        note: {
-          type: "string",
-          description: "What the student wants to add or change.",
+    type: "function",
+    function: {
+      name: "add_change_request",
+      description:
+        "Append a note (APPEND-ONLY) to an existing work order the student already created. Use after disambiguating with list_student_orders. Never deletes or overwrites anything.",
+      parameters: {
+        type: "object",
+        properties: {
+          work_order_id: { type: "string" },
+          note: {
+            type: "string",
+            description: "What the student wants to add or change.",
+          },
         },
+        required: ["work_order_id", "note"],
       },
-      required: ["work_order_id", "note"],
     },
   },
   {
-    name: "propose_report",
-    description:
-      "Finalize a polished work-order report for the student to review and submit. Call once you have the issue, a resolved location_id, and classification.",
-    input_schema: {
-      type: "object",
-      properties: {
-        title: { type: "string" },
-        report: { type: "string" },
-        service_category: { type: "string", enum: SERVICE_CATEGORIES },
-        priority: { type: "string", enum: PRIORITIES },
-        work_order_type: { type: "string", enum: WORK_ORDER_TYPES },
-        location_id: { type: "string" },
-        location_name: { type: "string" },
+    type: "function",
+    function: {
+      name: "propose_report",
+      description:
+        "Finalize a polished work-order report for the student to review and submit. Call once you have the issue, a resolved location_id, and classification.",
+      parameters: {
+        type: "object",
+        properties: {
+          title: { type: "string" },
+          report: { type: "string" },
+          service_category: { type: "string", enum: SERVICE_CATEGORIES },
+          priority: { type: "string", enum: PRIORITIES },
+          work_order_type: { type: "string", enum: WORK_ORDER_TYPES },
+          location_id: { type: "string" },
+          location_name: { type: "string" },
+        },
+        required: [
+          "title",
+          "report",
+          "service_category",
+          "priority",
+          "work_order_type",
+          "location_id",
+          "location_name",
+        ],
       },
-      required: [
-        "title",
-        "report",
-        "service_category",
-        "priority",
-        "work_order_type",
-        "location_id",
-        "location_name",
-      ],
     },
-    cache_control: { type: "ephemeral" },
   },
 ];
 
@@ -209,63 +224,59 @@ async function runTool(
 
 /** Run one agent turn (with an internal tool loop) over the message history. */
 export async function runAgent(
-  messages: Anthropic.MessageParam[],
+  messages: AgentMessage[],
   ctx: AgentContext,
 ): Promise<AgentResult> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
-    throw new Error("ANTHROPIC_API_KEY is not set — add it to .env.local.");
+    throw new Error("OPENAI_API_KEY is not set — add it to .env.local.");
   }
-  const client = new Anthropic({ apiKey });
+  const client = new OpenAI({ apiKey });
 
-  const convo: Anthropic.MessageParam[] = [...messages];
+  const convo: AgentMessage[] = [
+    { role: "system", content: systemPrompt(ctx) },
+    ...messages,
+  ];
   let proposal: ReportProposal | null = null;
 
   for (let step = 0; step < 6; step++) {
-    const res = await client.messages.create({
+    const res = await client.chat.completions.create({
       model: MODEL,
-      max_tokens: 1500,
-      system: [
-        {
-          type: "text",
-          text: systemPrompt(ctx),
-          cache_control: { type: "ephemeral" },
-        },
-      ],
-      tools,
+      max_completion_tokens: 1500,
       messages: convo,
+      tools,
+      tool_choice: "auto",
     });
 
-    const toolUses = res.content.filter(
-      (b): b is Anthropic.ToolUseBlock => b.type === "tool_use",
+    const msg = res.choices[0]?.message;
+    if (!msg) {
+      return { reply: "Sorry — I didn't catch that. Could you try again?", proposal };
+    }
+    const toolCalls = msg.tool_calls ?? [];
+
+    // Record the assistant turn (with any tool calls) before answering them.
+    convo.push(
+      toolCalls.length
+        ? { role: "assistant", content: msg.content ?? "", tool_calls: toolCalls }
+        : { role: "assistant", content: msg.content ?? "" },
     );
-    const text = res.content
-      .filter((b): b is Anthropic.TextBlock => b.type === "text")
-      .map((b) => b.text)
-      .join("\n")
-      .trim();
 
-    convo.push({ role: "assistant", content: res.content });
-
-    if (res.stop_reason !== "tool_use" || toolUses.length === 0) {
-      return { reply: text, proposal };
+    if (!toolCalls.length) {
+      return { reply: (msg.content ?? "").trim(), proposal };
     }
 
-    const toolResults: Anthropic.ToolResultBlockParam[] = [];
-    for (const tu of toolUses) {
-      const { result, proposal: p } = await runTool(
-        tu.name,
-        (tu.input ?? {}) as Record<string, unknown>,
-        ctx,
-      );
+    for (const tc of toolCalls) {
+      if (tc.type !== "function") continue;
+      let args: Record<string, unknown> = {};
+      try {
+        args = JSON.parse(tc.function.arguments || "{}") as Record<string, unknown>;
+      } catch {
+        args = {};
+      }
+      const { result, proposal: p } = await runTool(tc.function.name, args, ctx);
       if (p) proposal = p;
-      toolResults.push({
-        type: "tool_result",
-        tool_use_id: tu.id,
-        content: result,
-      });
+      convo.push({ role: "tool", tool_call_id: tc.id, content: result });
     }
-    convo.push({ role: "user", content: toolResults });
   }
 
   return {

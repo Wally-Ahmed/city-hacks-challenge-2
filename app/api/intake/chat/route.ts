@@ -3,14 +3,13 @@
 // Returns: { reply, proposal? }
 
 import { NextResponse } from "next/server";
-import type Anthropic from "@anthropic-ai/sdk";
-import { runAgent, type AgentContext } from "@/lib/ai";
+import type OpenAI from "openai";
+import { runAgent, type AgentContext, type AgentMessage } from "@/lib/ai";
 import { normalizePhone } from "@/lib/mongo";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type ImageMediaType = "image/jpeg" | "image/png" | "image/gif" | "image/webp";
 interface UiMessage {
   role: "user" | "assistant";
   content: string;
@@ -38,25 +37,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No messages." }, { status: 400 });
   }
 
-  const anthro: Anthropic.MessageParam[] = messages.map((m) => ({
-    role: m.role,
-    content: m.content,
-  }));
+  const msgs: AgentMessage[] = messages.map((m): AgentMessage =>
+    m.role === "assistant"
+      ? { role: "assistant", content: m.content }
+      : { role: "user", content: m.content },
+  );
 
-  // Attach images (vision) to the final user turn.
-  const last = anthro[anthro.length - 1];
-  if (last?.role === "user" && body.images?.length) {
+  // Attach images (vision) to the final user turn as OpenAI image_url parts.
+  const last = msgs[msgs.length - 1];
+  if (last && last.role === "user" && body.images?.length) {
     const text = typeof last.content === "string" ? last.content : "";
     last.content = [
-      ...body.images.slice(0, 4).map((img) => ({
-        type: "image" as const,
-        source: {
-          type: "base64" as const,
-          media_type: (img.mediaType as ImageMediaType) ?? "image/jpeg",
-          data: img.data,
-        },
-      })),
-      { type: "text" as const, text: text || "(see the attached photo)" },
+      ...body.images.slice(0, 4).map(
+        (img): OpenAI.Chat.Completions.ChatCompletionContentPart => ({
+          type: "image_url",
+          image_url: {
+            url: `data:${img.mediaType || "image/jpeg"};base64,${img.data}`,
+          },
+        }),
+      ),
+      { type: "text", text: text || "(see the attached photo)" },
     ];
   }
 
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
   };
 
   try {
-    const result = await runAgent(anthro, ctx);
+    const result = await runAgent(msgs, ctx);
     return NextResponse.json(result);
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 502 });

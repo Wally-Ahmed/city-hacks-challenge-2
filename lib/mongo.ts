@@ -46,7 +46,13 @@ const globalForMongo = globalThis as unknown as {
 function clientPromise(): Promise<MongoClient> {
   if (!globalForMongo.__mongoClientPromise) {
     const client = new MongoClient(uri, { serverSelectionTimeoutMS: 3000 });
-    globalForMongo.__mongoClientPromise = client.connect();
+    // Don't cache a failed connection. If the first connect rejects (e.g. Mongo
+    // started after the app, or a transient outage), clear the cache so the next
+    // call retries with a fresh client instead of replaying a dead one forever.
+    globalForMongo.__mongoClientPromise = client.connect().catch((err) => {
+      globalForMongo.__mongoClientPromise = undefined;
+      throw err;
+    });
   }
   return globalForMongo.__mongoClientPromise;
 }

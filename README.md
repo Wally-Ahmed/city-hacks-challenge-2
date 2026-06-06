@@ -76,17 +76,25 @@ toggle. (You can instead set `CA_TOKEN_URL` / `CA_API_URL` to full URLs.)
 ## How it works
 
 ```
-Browser (dashboard, "use client")
-        │  GET /api/workorders?limit=25
-        ▼
-app/api/workorders/route.ts   ← server only; reads env, never exposes the secret
-        │
-        ├─ lib/criticalasset.ts
-        │     1. applicationClientCredentialsToken mutation → access token (cached)
-        │     2. workOrders(limit:) query (a connection) with the Bearer token
-        │        — both POSTed to the one GraphQL endpoint at <host>/api
-        │
-        └─ lib/mockData.ts            ← fallback portfolio (auto mode) on no creds / error
+                  ┌─ Telegram bot   text + buttons (✅ Yes / ✖️ Cancel / 💬 Keep talking)
+  STUDENTS ──────┼─ Phone call      Twilio voice; spoken "yes" files, "cancel" → are-you-sure
+                  └─ Web chat        intake UI + photos
+                             │  POST /api/{telegram/webhook, twilio/{voice,sms}, intake/*}
+                             ▼
+             lib/ai.ts — OpenAI agent (gpt-5-mini), tool-use loop
+               tools: match_location · propose_report · add_change_request (append-only)
+               ── any WRITE commits only after explicit confirmation (buttons or spoken "yes") ──
+                             │
+               ┌─────────────┴──────────────┐
+               ▼                             ▼
+      lib/criticalasset.ts          lib/mongo.ts  (db: cityhacks)
+      GraphQL + OAuth2  ──►          conversations · student ↔ work-order links
+      CriticalAsset (LIVE           · change requests · notifications
+      work orders)
+               ▲
+               │  GET /api/workorders   (server-only; the secret never reaches the browser;
+               │                         falls back to lib/mockData.ts on no creds / error)
+      OPERATOR ─ Work Orders Dashboard (this app) reads + filters the live orders
 ```
 
 > **Note on auth:** the challenge flyer shows a REST `POST /oauth/token`

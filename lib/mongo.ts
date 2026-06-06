@@ -17,9 +17,10 @@ export interface StudentDoc {
 export interface ConversationDoc {
   conversationId: string;
   phone?: string | null;
-  channel: "web" | "whatsapp";
+  channel: "web" | "whatsapp" | "twilio" | "telegram";
   messages: { role: string; content: string; at: Date }[];
   reportDraft?: string | null;
+  cancelArmed?: boolean;
   status: "active" | "submitted";
   createdAt: Date;
   updatedAt: Date;

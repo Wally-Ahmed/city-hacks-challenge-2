@@ -1,0 +1,18 @@
+# Fly.io config for the Challenge 2 AI intake app.
+# Rename `app` to something globally unique before deploying (or let `fly launch` set it).
+app = "ca-intake-ae320e"
+primary_region = "ewr"   # Newark — closest Fly region to NYC
+
+[build]
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1   # keep 1 warm so Twilio/Telegram webhooks never cold-start past their timeout
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"

@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>City Hacks · Challenge 2 — Student AI Intake → Work Order</title>
+<style>
+  :root {
+    --bg: #0a0f1c;
+    --panel: #0F172A;
+    --panel-2: #0c1426;
+    --border: #1f2c46;
+    --border-soft: #16223b;
+    --ink: #e6eefc;
+    --ink-dim: #9fb0cc;
+    --ink-faint: #64748b;
+
+    --amber: #f59e0b;
+    --orange: #f97316;
+    --sky: #38bdf8;
+    --emerald: #34d399;
+    --rose: #fb7185;
+    --violet: #a78bfa;
+
+    --mono: ui-monospace, "SF Mono", "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(1200px 700px at 50% -10%, rgba(249,115,22,0.10), transparent 60%),
+      radial-gradient(900px 600px at 12% 8%, rgba(56,189,248,0.07), transparent 55%),
+      radial-gradient(900px 700px at 92% 30%, rgba(167,139,250,0.07), transparent 55%),
+      linear-gradient(transparent 0, transparent 31px, rgba(31,44,70,0.20) 32px),
+      linear-gradient(90deg, transparent 0, transparent 31px, rgba(31,44,70,0.20) 32px);
+    background-size: auto, auto, auto, 32px 32px, 32px 32px;
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.45;
+    min-height: 100vh;
+    padding: 28px clamp(14px, 3vw, 40px) 60px;
+  }
+
+  .wrap { max-width: 1440px; margin: 0 auto; }
+
+  /* ---------- Header ---------- */
+  header.masthead {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+    padding-bottom: 22px;
+    margin-bottom: 26px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  header.masthead::after {
+    content: "";
+    position: absolute;
+    left: 0; bottom: -1px;
+    width: 280px; height: 2px;
+    background: linear-gradient(90deg, var(--amber), var(--orange) 60%, transparent);
+    box-shadow: 0 0 16px rgba(249,115,22,0.55);
+  }
+  .brand-row { display: flex; align-items: center; gap: 14px; }
+  .logo-badge {
+    width: 46px; height: 46px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--amber), var(--orange));
+    display: grid; place-items: center;
+    box-shadow: 0 0 22px rgba(249,115,22,0.45), inset 0 0 0 1px rgba(255,255,255,0.18);
+    flex: none;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin: 0 0 6px;
+  }
+  h1.title {
+    margin: 0;
+    font-size: clamp(20px, 2.6vw, 30px);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+  h1.title .accent {
+    background: linear-gradient(90deg, var(--amber), var(--orange));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .subtitle {
+    margin: 9px 0 0;
+    color: var(--ink-dim);
+    font-size: 13.5px;
+    max-width: 640px;
+  }
+  .meta-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-start; }
+  .chip {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(15,23,42,0.7);
+    color: var(--ink-dim);
+    white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip .dot { width: 7px; height: 7px; border-radius: 50%; }
+
+  /* ---------- Legend ---------- */
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+    gap: 10px;
+    margin-bottom: 26px;
+  }
+  .legend-group {
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(15,23,42,0.85), rgba(12,20,38,0.6));
+    border-radius: 12px;
+    padding: 12px 13px;
+  }
+  .legend-group h4 {
+    margin: 0 0 9px;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 700;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 9px;
+    font-size: 12px; color: var(--ink-dim);
+    padding: 3px 0;
+  }
+  .legend-item .swatch { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+  .legend-item.line .swatch {
+    width: 26px; height: 0; border-radius: 0; position: relative;
+  }
+  .legend-line {
+    width: 28px; height: 2px; flex: none; border-radius: 2px; position: relative;
+  }
+  .legend-line.solid { background: var(--ink-dim); }
+  .legend-line.dashed {
+    background: repeating-linear-gradient(90deg, var(--violet) 0 6px, transparent 6px 11px);
+    height: 2px;
+  }
+  code, .mono { font-family: var(--mono); }
+  .legend-item code {
+    font-size: 11px; color: var(--ink);
+    background: rgba(56,189,248,0.10);
+    border: 1px solid rgba(56,189,248,0.22);
+    padding: 1px 6px; border-radius: 5px;
+  }
+
+  /* ---------- In plain English (non-technical) ---------- */
+  .plain { margin-bottom: 30px; }
+  .plain-lead {
+    margin: 0 0 16px;
+    font-size: 14px;
+    color: var(--ink-dim);
+    max-width: 900px;
+  }
+  .plain-lead strong { color: var(--ink); }
+  .plain-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .plain-card {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(15,23,42,0.78), rgba(10,15,28,0.55));
+    padding: 18px 18px 20px;
+  }
+  .plain-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .plain-card-head h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .plain-badge {
+    width: 34px; height: 34px; border-radius: 10px; flex: none;
+    display: grid; place-items: center;
+    color: #0a0f1c; font-weight: 800; font-size: 16px;
+    box-shadow: 0 6px 18px -8px rgba(245,158,11,0.6), inset 0 0 0 1px rgba(255,255,255,0.18);
+  }
+  .plain-card-sub { margin: 0 0 14px; font-size: 13px; color: var(--ink-dim); }
+
+  /* big-picture journey row */
+  .journey {
+    display: flex; align-items: stretch; flex-wrap: wrap;
+    gap: 8px; row-gap: 12px;
+  }
+  .journey .jstep {
+    flex: 1 1 130px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent, var(--ink-faint));
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(15,23,42,0.6), rgba(10,15,28,0.5));
+    padding: 12px 12px 13px;
+    text-align: center;
+  }
+  .journey .jicon {
+    width: 40px; height: 40px; border-radius: 11px; margin: 0 auto 8px;
+    display: grid; place-items: center;
+    background: rgba(10,15,28,0.6);
+    border: 1px solid var(--border);
+  }
+  .journey .jtitle { font-weight: 700; font-size: 13px; }
+  .journey .jdesc { font-size: 11px; color: var(--ink-faint); margin-top: 3px; }
+  .journey .jarrow {
+    display: grid; place-items: center; flex: 0 0 auto;
+    color: var(--ink-faint); align-self: center;
+  }
+
+  /* numbered student steps */
+  ol.plain-steps { list-style: none; margin: 0; padding: 0; }
+  ol.plain-steps > li {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 11px 0;
+    border-top: 1px solid var(--border-soft);
+    font-size: 13px; color: var(--ink-dim); line-height: 1.5;
+  }
+  ol.plain-steps > li:first-child { border-top: none; padding-top: 2px; }
+  ol.plain-steps strong { color: var(--ink); }
+  ol.plain-steps em { color: var(--sky); font-style: normal; font-weight: 600; }
+  .ps-num {
+    flex: none; width: 26px; height: 26px; border-radius: 8px;
+    display: grid; place-items: center;
+    font-family: var(--mono); font-weight: 700; font-size: 12px;
+    color: var(--amber);
+    background: rgba(245,158,11,0.10);
+    border: 1px solid rgba(245,158,11,0.32);
+    margin-top: 1px;
+  }
+
+  /* staff bullet list */
+  ul.plain-list { list-style: none; margin: 0; padding: 0; }
+  ul.plain-list > li {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 11px 0;
+    border-top: 1px solid var(--border-soft);
+    font-size: 13px; color: var(--ink-dim); line-height: 1.5;
+  }
+  ul.plain-list > li:first-child { border-top: none; padding-top: 2px; }
+  ul.plain-list strong { color: var(--ink); }
+  .pl-ic {
+    flex: none; width: 30px; height: 30px; border-radius: 9px;
+    display: grid; place-items: center;
+    background: rgba(10,15,28,0.6);
+    border: 1px solid var(--border);
+  }
+
+  /* friendly inline chips (e.g. Yes / Open / Overdue) */
+  .plain-chip {
+    display: inline-flex; align-items: center;
+    font-size: 11px; font-weight: 600;
+    padding: 1px 8px; border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(15,23,42,0.7);
+    color: var(--ink-dim);
+    white-space: nowrap;
+  }
+  .plain-chip.ok { color: var(--emerald); background: rgba(52,211,153,0.10); border-color: rgba(52,211,153,0.32); }
+  .plain-chip.warn { color: var(--rose); background: rgba(251,113,133,0.10); border-color: rgba(251,113,133,0.32); }
+
+  @media (min-width: 1080px) {
+    .plain-grid { grid-template-columns: 1fr 1fr; }
+    .plain-card:first-child { grid-column: 1 / -1; }
+  }
+
+  /* ---------- Section labels ---------- */
+  .zone-label {
+    display: flex; align-items: center; gap: 10px;
+    margin: 4px 0 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .zone-label::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border), transparent); }
+
+  /* ---------- Main board: swimlanes ---------- */
+  .board {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .lanes {
+    display: grid;
+    grid-template-columns: 0.92fr 1.45fr 1.05fr;
+    gap: 18px;
+    align-items: stretch;
+  }
+
+  .lane {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(15,23,42,0.7), rgba(10,15,28,0.55));
+    padding: 16px 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+  }
+  .lane-head {
+    display: flex; align-items: center; gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .lane-head .ic {
+    width: 34px; height: 34px; border-radius: 9px;
+    display: grid; place-items: center; flex: none;
+    border: 1px solid var(--border);
+    background: rgba(10,15,28,0.6);
+  }
+  .lane-head .ttl { font-weight: 700; font-size: 13.5px; letter-spacing: 0.01em; }
+  .lane-head .sub { font-size: 11px; color: var(--ink-faint); font-family: var(--mono); margin-top: 1px; }
+
+  /* node card */
+  .node {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel);
+    padding: 12px 13px;
+    position: relative;
+  }
+  .node + .node { margin-top: 2px; }
+  .node .node-top { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; }
+  .node .num {
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 11px;
+    width: 22px; height: 22px; border-radius: 7px;
+    display: grid; place-items: center; flex: none;
+    color: #0a0f1c;
+  }
+  .node .node-title { font-weight: 650; font-size: 12.5px; letter-spacing: 0.01em; }
+  .node p { margin: 0; font-size: 11.5px; color: var(--ink-dim); }
+  .node .tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .tool {
+    font-family: var(--mono); font-size: 10.5px;
+    padding: 3px 7px; border-radius: 6px;
+    color: var(--sky);
+    background: rgba(56,189,248,0.09);
+    border: 1px solid rgba(56,189,248,0.24);
+    white-space: nowrap;
+  }
+  .tool.amber { color: var(--amber); background: rgba(245,158,11,0.10); border-color: rgba(245,158,11,0.30); }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.06em;
+    padding: 2px 7px; border-radius: 999px; text-transform: uppercase;
+  }
+  .pill.todo { color: var(--sky); background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.3); }
+  .pill.rose { color: var(--rose); background: rgba(251,113,133,0.12); border: 1px solid rgba(251,113,133,0.32); }
+
+  /* numbered accent colors */
+  .n1 { background: var(--amber); }
+  .n2 { background: var(--orange); }
+  .n3 { background: var(--emerald); }
+  .n4 { background: var(--violet); }
+  .n5 { background: var(--rose); }
+  .n6 { background: var(--sky); }
+  .n7 { background: #5eead4; }
+
+  /* ---------- Agent core ---------- */
+  .agent-shell {
+    border: 1px solid rgba(245,158,11,0.4);
+    border-radius: 18px;
+    background:
+      radial-gradient(120% 140% at 50% 0%, rgba(249,115,22,0.16), transparent 55%),
+      linear-gradient(180deg, rgba(20,16,8,0.7), rgba(10,15,28,0.75));
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(245,158,11,0.10), 0 18px 60px -20px rgba(249,115,22,0.55);
+  }
+  .agent-shell::before {
+    content: "";
+    position: absolute; inset: -2px;
+    border-radius: 18px;
+    background: conic-gradient(from 0deg, transparent, rgba(245,158,11,0.0), rgba(249,115,22,0.35), transparent 40%);
+    animation: spin 9s linear infinite;
+    z-index: 0;
+    opacity: 0.7;
+    pointer-events: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .agent-inner { position: relative; z-index: 1; }
+
+  .agent-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .agent-head .ring {
+    width: 40px; height: 40px; border-radius: 11px;
+    background: linear-gradient(135deg, var(--amber), var(--orange));
+    display: grid; place-items: center; flex: none;
+    box-shadow: 0 0 22px rgba(249,115,22,0.6);
+  }
+  .agent-head .ttl { font-weight: 750; font-size: 15px; }
+  .agent-head .sub { font-family: var(--mono); font-size: 10.5px; color: var(--amber); letter-spacing: 0.08em; }
+
+  .loop {
+    margin: 14px 0 4px;
+    border: 1px dashed rgba(245,158,11,0.45);
+    border-radius: 14px;
+    padding: 14px 12px 16px;
+    background: rgba(245,158,11,0.04);
+    position: relative;
+  }
+  .loop-caption {
+    position: absolute; top: -9px; left: 14px;
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--amber);
+    background: #120e07; padding: 1px 8px; border-radius: 6px;
+    border: 1px solid rgba(245,158,11,0.4);
+  }
+  .cycle {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    align-items: stretch;
+  }
+  .cycle .step {
+    border: 1px solid rgba(245,158,11,0.3);
+    border-radius: 10px;
+    padding: 10px 9px;
+    background: linear-gradient(180deg, rgba(249,115,22,0.10), rgba(15,23,42,0.5));
+    text-align: center;
+    position: relative;
+  }
+  .cycle .step .k { font-family: var(--mono); font-size: 9px; color: var(--amber); letter-spacing: 0.12em; }
+  .cycle .step .v { font-weight: 700; font-size: 12px; margin-top: 3px; }
+  .cycle .step .d { font-size: 10px; color: var(--ink-dim); margin-top: 4px; line-height: 1.3; }
+  .cycle .arrow {
+    position: absolute; right: -8px; top: 50%; transform: translateY(-50%);
+    color: var(--amber); z-index: 2;
+  }
+  .cycle .step:last-child .arrow { display: none; }
+  .loop-return {
+    margin-top: 10px; display: flex; align-items: center; gap: 8px; justify-content: center;
+    font-family: var(--mono); font-size: 10px; color: var(--amber);
+  }
+
+  .agent-tools {
+    margin-top: 14px;
+    border-top: 1px solid rgba(245,158,11,0.22);
+    padding-top: 12px;
+  }
+  .agent-tools h5 {
+    margin: 0 0 9px; font-size: 9.5px; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--ink-faint); font-weight: 700;
+  }
+  .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .tool-card {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 9px;
+    background: rgba(10,15,28,0.55);
+  }
+  .tool-card .nm { font-family: var(--mono); font-size: 11px; color: var(--sky); font-weight: 600; }
+  .tool-card .nm.gql { color: var(--emerald); }
+  .tool-card .ds { font-size: 9.5px; color: var(--ink-faint); margin-top: 3px; line-height: 1.3; }
+
+  /* ---------- Backend strip ---------- */
+  .backend {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1fr;
+    gap: 18px;
+  }
+  .svc {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(15,23,42,0.78), rgba(10,15,28,0.55));
+    padding: 14px 15px;
+    position: relative;
+  }
+  .svc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .svc-head .ic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; border: 1px solid var(--border); }
+  .svc-head .ttl { font-weight: 700; font-size: 13px; }
+  .svc-head .sub { font-family: var(--mono); font-size: 10px; color: var(--ink-faint); }
+
+  .kv { font-size: 11.5px; color: var(--ink-dim); }
+  .kv li { margin: 4px 0; }
+
+  /* server boundary banner */
+  .boundary {
+    grid-column: 1 / -1;
+    border: 1px dashed rgba(52,211,153,0.45);
+    border-radius: 12px;
+    background: rgba(52,211,153,0.05);
+    padding: 11px 16px;
+    display: flex; align-items: center; gap: 12px;
+    font-size: 12px; color: var(--ink-dim);
+  }
+  .boundary .lock { color: var(--emerald); flex: none; }
+  .boundary strong { color: var(--emerald); }
+
+  /* mongo collections */
+  .collections { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .coll {
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    background: rgba(10,15,28,0.6);
+    padding: 8px 9px;
+  }
+  .coll .cn { font-family: var(--mono); font-size: 11px; color: var(--violet); font-weight: 600; }
+  .coll .cf { font-family: var(--mono); font-size: 9.5px; color: var(--ink-faint); margin-top: 3px; line-height: 1.45; }
+  .coll .cf .hl { color: var(--rose); }
+
+  /* ---------- Flow rail (1-7 ribbon) ---------- */
+  .rail {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(15,23,42,0.7), rgba(10,15,28,0.5));
+    padding: 16px 16px 18px;
+  }
+  .rail h3 { margin: 0 0 14px; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-faint); }
+  .flow-steps {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0;
+    align-items: stretch;
+  }
+  .fstep { position: relative; padding: 0 9px; }
+  .fstep:not(:last-child)::after {
+    content: "";
+    position: absolute; top: 17px; right: -2px; width: 18px; height: 2px;
+    background: var(--accent, var(--ink-faint));
+    box-shadow: 0 0 8px var(--accent, transparent);
+  }
+  .fstep .badge {
+    width: 34px; height: 34px; border-radius: 10px;
+    display: grid; place-items: center;
+    font-family: var(--mono); font-weight: 700; font-size: 14px; color: #0a0f1c;
+    margin-bottom: 9px;
+    box-shadow: 0 6px 18px -6px var(--accent);
+  }
+  .fstep .ft { font-weight: 650; font-size: 12px; margin-bottom: 4px; }
+  .fstep .fd { font-size: 10.5px; color: var(--ink-dim); line-height: 1.35; }
+  .fstep.async .badge::after {
+    content: "async"; position: absolute; bottom: -7px; right: -10px;
+    font-family: var(--mono); font-size: 7.5px; letter-spacing: 0.08em;
+    background: rgba(167,139,250,0.18); color: var(--violet);
+    border: 1px solid rgba(167,139,250,0.4);
+    padding: 0 4px; border-radius: 5px; text-transform: uppercase;
+  }
+
+  /* connector arrows between lanes (decorative) */
+  .conv {
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    margin: 2px 0 -4px;
+  }
+  .conv .merge-note {
+    font-family: var(--mono); font-size: 10.5px; color: var(--amber);
+    border: 1px solid rgba(245,158,11,0.35); background: rgba(245,158,11,0.06);
+    padding: 5px 12px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+
+  .footnote {
+    margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    font-size: 11px; color: var(--ink-faint); font-family: var(--mono);
+  }
+  .footnote .seq { display: flex; gap: 6px; flex-wrap: wrap; }
+  .footnote .seq b { color: var(--ink-dim); font-weight: 600; }
+
+  svg { display: block; }
+
+  @media (max-width: 1080px) {
+    .lanes { grid-template-columns: 1fr; }
+    .backend { grid-template-columns: 1fr; }
+    .flow-steps { grid-template-columns: repeat(2, 1fr); gap: 16px 14px; }
+    .fstep:not(:last-child)::after { display: none; }
+    .tool-grid { grid-template-columns: 1fr; }
+  }
+  /* ---------- Hero: big action buttons + demo video ---------- */
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 18px; margin: 4px 0 28px; align-items: stretch; }
+  .hero-actions { display: flex; flex-direction: column; gap: 14px; justify-content: center; }
+  .bigbtn {
+    display: flex; align-items: center; gap: 16px;
+    padding: 22px 24px; border-radius: 16px; text-decoration: none;
+    border: 1px solid var(--border); color: var(--ink);
+    background: linear-gradient(180deg, rgba(15,23,42,0.92), rgba(12,20,38,0.7));
+    transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+  }
+  .bigbtn:hover { transform: translateY(-2px); border-color: var(--amber); box-shadow: 0 16px 44px -16px rgba(249,115,22,0.6); }
+  .bigbtn .bicon { width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; flex: none; }
+  .bigbtn .btxt b { display: block; font-size: 21px; font-weight: 750; letter-spacing: -0.01em; }
+  .bigbtn .btxt span { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); }
+  .bigbtn .barrow { margin-left: auto; color: var(--ink-faint); }
+  .hero-video { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: #0c1426; min-height: 240px; }
+  .hero-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .hero-video .vph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 18px;
+    background: radial-gradient(120% 120% at 50% 0%, rgba(249,115,22,0.12), transparent 60%), repeating-linear-gradient(45deg, rgba(31,44,70,0.18) 0 12px, transparent 12px 24px); }
+  .hero-video .vplay { width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--amber), var(--orange)); box-shadow: 0 0 30px rgba(249,115,22,0.55); }
+  @media (max-width: 880px) { .hero { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ================= HEADER ================= -->
+  <header class="masthead">
+    <div>
+      <div class="brand-row">
+        <span class="logo-badge" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+            <path d="M3 21V9l9-6 9 6v12" stroke="#0a0f1c" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M9 21v-6h6v6" stroke="#0a0f1c" stroke-width="1.8" stroke-linejoin="round"/>
+            <circle cx="12" cy="11" r="1.4" fill="#0a0f1c"/>
+          </svg>
+        </span>
+        <div>
+          <p class="eyebrow">City Hacks · Challenge 2</p>
+          <h1 class="title">Student AI Intake <span class="accent">→ Work Order</span></h1>
+        </div>
+      </div>
+      <p class="subtitle">
+        A student reports a building problem to a tool-using <strong style="color:var(--amber)">AI agent</strong>
+        over <strong style="color:var(--ink)">Telegram</strong>, a <strong style="color:var(--ink)">phone call</strong>, or web chat.
+        The agent classifies it, asks for + confirms a real location, drafts a polished report, and — only
+        after the student confirms — files a real <strong style="color:var(--ink)">CriticalAsset work order</strong>
+        (due in 30 days), appearing live on the operator dashboard.
+      </p>
+    </div>
+    <div class="meta-chips">
+      <span class="chip"><span class="dot" style="background:var(--amber)"></span> Agentic · tool-loop</span>
+      <span class="chip"><span class="dot" style="background:var(--emerald)"></span> CriticalAsset GraphQL</span>
+      <span class="chip"><span class="dot" style="background:var(--violet)"></span> Mongo <code style="background:none;border:none;padding:0;color:var(--violet)">cityhacks</code></span>
+      <span class="chip"><span class="dot" style="background:var(--sky)"></span> Telegram · Twilio voice</span>
+    </div>
+  </header>
+
+  <!-- ================= HERO: actions + demo video ================= -->
+  <div class="zone-label">Try it &amp; watch the demo</div>
+  <div class="hero">
+    <div class="hero-actions">
+      <a class="bigbtn" href="/" target="_top">
+        <span class="bicon" style="background:linear-gradient(135deg,var(--sky),#5eead4)">
+          <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="#0a0f1c" stroke-width="1.9"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 20h8M12 17v3" stroke-linecap="round"/></svg>
+        </span>
+        <span class="btxt"><b>Open the Dashboard</b><span>operator view · /</span></span>
+        <span class="barrow"><svg width="20" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="bigbtn" href="/report" target="_top">
+        <span class="bicon" style="background:linear-gradient(135deg,var(--amber),var(--orange))">
+          <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="#0a0f1c" stroke-width="1.9"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+        </span>
+        <span class="btxt"><b>Start a New Request</b><span>student intake · /report</span></span>
+        <span class="barrow"><svg width="20" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="bigbtn" href="https://github.com/Wally-Ahmed/city-hacks-challenge-2" target="_blank" rel="noopener">
+        <span class="bicon" style="background:linear-gradient(135deg,var(--violet),#7c5cff)">
+          <svg width="27" height="27" viewBox="0 0 24 24" fill="#0a0f1c"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1-.02-1.96-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+        </span>
+        <span class="btxt"><b>View on GitHub</b><span>source · Wally-Ahmed/city-hacks-challenge-2</span></span>
+        <span class="barrow"><svg width="20" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+    </div>
+    <div class="hero-video">
+      <!-- ▶ Paste your YouTube embed here to replace the placeholder, e.g.:
+           <iframe src="https://www.youtube.com/embed/VIDEO_ID" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe> -->
+      <div class="vph">
+        <span class="vplay"><svg width="26" height="26" viewBox="0 0 24 24" fill="#0a0f1c"><path d="M8 5v14l11-7z"/></svg></span>
+        <div style="font-weight:700;color:var(--ink);font-size:15px">Demo video</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--ink-faint)">paste your YouTube embed in this box (see the HTML comment)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LEGEND ================= -->
+  <div class="legend">
+    <div class="legend-group">
+      <h4>Actors &amp; Systems</h4>
+      <div class="legend-item"><span class="swatch" style="background:var(--sky)"></span> Student (Telegram · phone · web)</div>
+      <div class="legend-item"><span class="swatch" style="background:linear-gradient(135deg,var(--amber),var(--orange))"></span> AI Agent (OpenAI · gpt-5-mini)</div>
+      <div class="legend-item"><span class="swatch" style="background:var(--emerald)"></span> CriticalAsset GraphQL</div>
+      <div class="legend-item"><span class="swatch" style="background:var(--violet)"></span> MongoDB (local)</div>
+    </div>
+    <div class="legend-group">
+      <h4>Status Accents</h4>
+      <div class="legend-item"><span class="swatch" style="background:var(--sky)"></span> sky — channels / To&nbsp;Do</div>
+      <div class="legend-item"><span class="swatch" style="background:var(--emerald)"></span> emerald — server-side / API</div>
+      <div class="legend-item"><span class="swatch" style="background:var(--rose)"></span> rose — append-only · never delete</div>
+      <div class="legend-item"><span class="swatch" style="background:var(--violet)"></span> violet — async / webhook</div>
+    </div>
+    <div class="legend-group">
+      <h4>Connections</h4>
+      <div class="legend-item"><span class="legend-line solid"></span> solid — synchronous call</div>
+      <div class="legend-item"><span class="legend-line dashed"></span> dashed — async / webhook</div>
+      <div class="legend-item"><span class="swatch" style="background:rgba(245,158,11,0.25);border:1px solid var(--amber)"></span> amber — agent &amp; primary path</div>
+    </div>
+    <div class="legend-group">
+      <h4>Tooling</h4>
+      <div class="legend-item"><code>match_location</code></div>
+      <div class="legend-item"><code>propose_report</code></div>
+      <div class="legend-item"><code>add_change_request</code></div>
+      <div class="legend-item" style="color:var(--ink-faint)">monospace = ids &amp; tool names</div>
+    </div>
+  </div>
+
+  <!-- ================= IN PLAIN ENGLISH (non-technical) ================= -->
+  <div class="zone-label">In plain English — how it all works</div>
+
+  <div class="plain">
+    <p class="plain-lead">
+      No jargon here. This is the simple version of what happens when a student reports a building problem —
+      and how staff handle it. The three boxes below cover <strong>the big picture</strong>, <strong>how a student creates a request</strong>,
+      and <strong>how the staff dashboard works</strong>.
+    </p>
+
+    <div class="plain-grid">
+
+      <!-- 1) THE BIG PICTURE -->
+      <div class="plain-card">
+        <div class="plain-card-head">
+          <span class="plain-badge" style="background:linear-gradient(135deg,var(--amber),var(--orange))">1</span>
+          <h3>The big picture</h3>
+        </div>
+        <p class="plain-card-sub">
+          A student notices something broken — a heater that won't turn on, a leaking sink. Here is the whole journey,
+          start to finish:
+        </p>
+
+        <div class="journey">
+          <div class="jstep" style="--accent:var(--sky)">
+            <div class="jicon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--sky)" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" stroke-linecap="round"/></svg>
+            </div>
+            <div class="jtitle">Student</div>
+            <div class="jdesc">notices a problem</div>
+          </div>
+          <span class="jarrow"><svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8h14M12 3l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+
+          <div class="jstep" style="--accent:var(--amber)">
+            <div class="jicon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.8"><rect x="4.5" y="7" width="15" height="11" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01" stroke-linecap="round"/></svg>
+            </div>
+            <div class="jtitle">AI assistant</div>
+            <div class="jdesc">listens &amp; helps</div>
+          </div>
+          <span class="jarrow"><svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8h14M12 3l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+
+          <div class="jstep" style="--accent:var(--emerald)">
+            <div class="jicon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" stroke-width="1.8"><path d="M8 4h8a2 2 0 0 1 2 2v14l-6-3-6 3V6a2 2 0 0 1 2-2Z" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="jtitle">Work order</div>
+            <div class="jdesc">written up</div>
+          </div>
+          <span class="jarrow"><svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8h14M12 3l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+
+          <div class="jstep" style="--accent:var(--violet)">
+            <div class="jicon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="1.8"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 20h8M12 17v3" stroke-linecap="round"/></svg>
+            </div>
+            <div class="jtitle">Staff dashboard</div>
+            <div class="jdesc">staff see &amp; act</div>
+          </div>
+          <span class="jarrow"><svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8h14M12 3l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+
+          <div class="jstep" style="--accent:var(--sky)">
+            <div class="jicon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--sky)" stroke-width="1.8"><path d="M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/><path d="M5 7l7 5 7-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="jtitle">Student notified</div>
+            <div class="jdesc">kept in the loop</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2) HOW TO CREATE A WORK ORDER -->
+      <div class="plain-card">
+        <div class="plain-card-head">
+          <span class="plain-badge" style="background:linear-gradient(135deg,var(--sky),#5eead4)">2</span>
+          <h3>How to create a request (the student)</h3>
+        </div>
+        <p class="plain-card-sub">Reporting a problem takes a minute or two. Just five steps:</p>
+
+        <ol class="plain-steps">
+          <li>
+            <span class="ps-num">1</span>
+            <div>
+              <strong>Reach the assistant the way you like.</strong>
+              Message the <em>Telegram bot</em>, <em>call the phone number</em>, or use the <em>web chat</em>. Pick whatever is easiest for you.
+            </div>
+          </li>
+          <li>
+            <span class="ps-num">2</span>
+            <div>
+              <strong>Say what's wrong and where.</strong>
+              Describe the problem and the building and room. The assistant asks a quick question or two and confirms it has the exact location right.
+            </div>
+          </li>
+          <li>
+            <span class="ps-num">3</span>
+            <div>
+              <strong>Review the summary.</strong>
+              The assistant writes a clear, professional report for you and shows you a short summary of what it will file.
+            </div>
+          </li>
+          <li>
+            <span class="ps-num">4</span>
+            <div>
+              <strong>Confirm it.</strong>
+              On Telegram, tap <span class="plain-chip ok">Yes</span> (you'll also see <span class="plain-chip">Cancel</span> and <span class="plain-chip">Keep talking</span>). On a call, just say <em>"yes."</em> Choosing Cancel throws it away — and it double-checks before doing so.
+            </div>
+          </li>
+          <li>
+            <span class="ps-num">5</span>
+            <div>
+              <strong>Done — it's filed.</strong>
+              A real work order is created (with a due date about 30 days out) and staff can see it right away. Later, you can still add a photo or a note to a request you already made.
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <!-- 3) HOW THE DASHBOARD WORKS -->
+      <div class="plain-card">
+        <div class="plain-card-head">
+          <span class="plain-badge" style="background:linear-gradient(135deg,var(--violet),var(--sky))">3</span>
+          <h3>How the dashboard works (the staff)</h3>
+        </div>
+        <p class="plain-card-sub">Facilities staff manage everything from one screen:</p>
+
+        <ul class="plain-list">
+          <li>
+            <span class="pl-ic" style="color:var(--sky)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h8M8 17h5" stroke-linecap="round"/></svg>
+            </span>
+            <div>
+              <strong>One list of every request.</strong>
+              The Work Orders Dashboard shows them all, with simple counts at the top:
+              <span class="plain-chip">Open</span> <span class="plain-chip">In&nbsp;Progress</span> <span class="plain-chip warn">Overdue</span>.
+            </div>
+          </li>
+          <li>
+            <span class="pl-ic" style="color:var(--emerald)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4" stroke-linecap="round"/></svg>
+            </span>
+            <div>
+              <strong>Search and filter to find anything.</strong>
+              Narrow the list by status, priority, or building, and click any request to see the full details — what's wrong, where, how urgent, the due date, and any photos.
+            </div>
+          </li>
+          <li>
+            <span class="pl-ic" style="color:var(--violet)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <div>
+              <strong>Update the status, and the student hears about it.</strong>
+              When staff move a request forward (for example, to In Progress or Done), the student who reported it is messaged automatically — closing the loop.
+            </div>
+          </li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= PAGES & ROUTES (explore the app) ================= -->
+  <div class="zone-label">Pages &amp; Routes — explore the app</div>
+
+  <div class="board" style="margin-bottom:30px">
+
+    <!-- clickable link cards to user-facing pages -->
+    <div class="lanes" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+
+      <a href="/" target="_top" style="text-decoration:none;color:inherit">
+        <div class="node" style="border-color:rgba(56,189,248,0.35);transition:border-color .15s,box-shadow .15s,transform .15s"
+             onmouseover="this.style.boxShadow='0 10px 30px -12px rgba(56,189,248,0.5)';this.style.borderColor='var(--sky)';this.style.transform='translateY(-2px)'"
+             onmouseout="this.style.boxShadow='none';this.style.borderColor='rgba(56,189,248,0.35)';this.style.transform='none'">
+          <div class="node-top">
+            <span class="num n6">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0a0f1c" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h8M8 17h5" stroke-linecap="round"/></svg>
+            </span>
+            <span class="node-title">Work Orders Dashboard</span>
+          </div>
+          <p>The operator's home screen — every request in one list with status counts &amp; filters. <strong style="color:var(--sky)">Open the app →</strong></p>
+          <div class="tools"><span class="tool">/</span></div>
+        </div>
+      </a>
+
+      <a href="/report" target="_top" style="text-decoration:none;color:inherit">
+        <div class="node" style="border-color:rgba(94,234,212,0.35);transition:border-color .15s,box-shadow .15s,transform .15s"
+             onmouseover="this.style.boxShadow='0 10px 30px -12px rgba(94,234,212,0.5)';this.style.borderColor='#5eead4';this.style.transform='translateY(-2px)'"
+             onmouseout="this.style.boxShadow='none';this.style.borderColor='rgba(94,234,212,0.35)';this.style.transform='none'">
+          <div class="node-top">
+            <span class="num n7">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0a0f1c" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4L3 21l1.1-3.3A8.4 8.4 0 1 1 21 11.5Z" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="node-title">Student Intake (web chat)</span>
+          </div>
+          <p>Where a student describes a problem to the AI agent and drops intake photos. <strong style="color:#5eead4">Try the chat →</strong></p>
+          <div class="tools"><span class="tool" style="color:#5eead4;background:rgba(94,234,212,0.10);border-color:rgba(94,234,212,0.3)">/report</span></div>
+        </div>
+      </a>
+
+      <a href="/architecture.html" target="_top" style="text-decoration:none;color:inherit">
+        <div class="node" style="border-color:rgba(245,158,11,0.35);transition:border-color .15s,box-shadow .15s,transform .15s"
+             onmouseover="this.style.boxShadow='0 10px 30px -12px rgba(245,158,11,0.5)';this.style.borderColor='var(--amber)';this.style.transform='translateY(-2px)'"
+             onmouseout="this.style.boxShadow='none';this.style.borderColor='rgba(245,158,11,0.35)';this.style.transform='none'">
+          <div class="node-top">
+            <span class="num n1">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0a0f1c" stroke-width="2"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="12" cy="18" r="2.4"/><path d="M6 8.4v3a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3M12 13.4v2.2" stroke-linecap="round"/></svg>
+            </span>
+            <span class="node-title">This Diagram</span>
+          </div>
+          <p>The architecture &amp; agentic-workflow map you're reading right now. <strong style="color:var(--amber)">You are here →</strong></p>
+          <div class="tools"><span class="tool amber">/architecture.html</span></div>
+        </div>
+      </a>
+
+    </div>
+
+    <!-- full route map of every endpoint -->
+    <div class="rail">
+      <h3>Route map · every page &amp; endpoint</h3>
+
+      <!-- PAGES -->
+      <h5 style="margin:0 0 9px;font-size:9.5px;letter-spacing:0.16em;text-transform:uppercase;color:var(--ink-faint);font-weight:700">Pages · user-facing</h5>
+      <ul class="kv" style="list-style:none;margin:0 0 16px;padding:0">
+        <li style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="tool">GET /</span> <span style="color:var(--ink-dim)">Work Orders Dashboard — the operator's list of every request, with counts &amp; filters.</span></li>
+        <li style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="tool" style="color:#5eead4;background:rgba(94,234,212,0.10);border-color:rgba(94,234,212,0.3)">GET /report</span> <span style="color:var(--ink-dim)">Web intake chat — student talks to the AI agent and uploads photos.</span></li>
+        <li style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="tool amber">GET /architecture.html</span> <span style="color:var(--ink-dim)">This architecture &amp; workflow diagram (static).</span></li>
+      </ul>
+
+      <!-- CHANNEL & INTAKE APIS -->
+      <h5 style="margin:0 0 9px;font-size:9.5px;letter-spacing:0.16em;text-transform:uppercase;color:var(--ink-faint);font-weight:700">Channel &amp; intake APIs</h5>
+      <ul class="kv" style="list-style:none;margin:0 0 16px;padding:0">
+        <li style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="tool">POST /api/telegram/webhook</span> <span style="color:var(--ink-dim)">Telegram bot updates — text &amp; inline buttons (Yes / Cancel / Keep talking) into the agent loop.</span></li>
+        <li style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="tool">POST /api/twilio/voice</span> <span style="color:var(--ink-dim)">Inbound phone call — caller speaks the issue; a spoken "yes" files it.</span></li>
+        <li style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="tool">POST /api/twilio/sms</span> <span style="color:var(--ink-dim)">Inbound/outbound SMS — text channel &amp; status notifications.</span></li>
+        <li style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="tool">POST /api/whatsapp/webhook</span> <span style="color:var(--ink-dim)">WhatsApp messages routed into the same agent.</span></li>
+        <li style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="tool" style="color:#5eead4;background:rgba(94,234,212,0.10);border-color:rgba(94,234,212,0.3)">POST /api/intake/chat</span> <span style="color:var(--ink-dim)">Web chat turn — drives the tool-using agent loop.</span></li>
+        <li style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="tool" style="color:#5eead4;background:rgba(94,234,212,0.10);border-color:rgba(94,234,212,0.3)">POST /api/intake/submit</span> <span style="color:var(--ink-dim)">Confirms &amp; files the drafted report as a real work order.</span></li>
+        <li style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="tool" style="color:#5eead4;background:rgba(94,234,212,0.10);border-color:rgba(94,234,212,0.3)">POST /api/intake/upload</span> <span style="color:var(--ink-dim)">Uploads an intake photo (presign → store → confirm).</span></li>
+      </ul>
+
+      <!-- WORK-ORDER APIS -->
+      <h5 style="margin:0 0 9px;font-size:9.5px;letter-spacing:0.16em;text-transform:uppercase;color:var(--ink-faint);font-weight:700">Work-order APIs</h5>
+      <ul class="kv" style="list-style:none;margin:0;padding:0">
+        <li style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="tool" style="color:var(--emerald);background:rgba(52,211,153,0.1);border-color:rgba(52,211,153,0.3)">GET /api/workorders</span> <span style="color:var(--ink-dim)">List all work orders for the dashboard.</span></li>
+        <li style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="tool" style="color:var(--emerald);background:rgba(52,211,153,0.1);border-color:rgba(52,211,153,0.3)">PATCH /api/workorders/[id]</span> <span style="color:var(--ink-dim)">Update one order (e.g. status change) — triggers a student notification.</span></li>
+        <li style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="tool" style="color:var(--emerald);background:rgba(52,211,153,0.1);border-color:rgba(52,211,153,0.3)">DELETE /api/workorders/[id]</span> <span style="color:var(--ink-dim)">Remove an order.</span></li>
+        <li style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="tool" style="color:var(--rose);background:rgba(251,113,133,0.1);border-color:rgba(251,113,133,0.32)">GET·POST /api/workorders/[id]/notes</span> <span style="color:var(--ink-dim)">Read or append a context note <strong style="color:var(--rose)">(append-only)</strong>.</span></li>
+        <li style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="tool" style="color:var(--rose);background:rgba(251,113,133,0.1);border-color:rgba(251,113,133,0.32)">GET·POST /api/workorders/[id]/attachments</span> <span style="color:var(--ink-dim)">Read or append a photo/file <strong style="color:var(--rose)">(append-only)</strong>.</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ================= ENTRY CHANNELS → AGENT → API/STORE ================= -->
+  <div class="zone-label">System Map · two channels converge on one agent</div>
+
+  <div class="board">
+    <div class="lanes">
+
+      <!-- LANE 1: STUDENT / CHANNELS -->
+      <div class="lane">
+        <div class="lane-head">
+          <span class="ic">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8">
+              <circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div>
+            <div class="ttl">Student</div>
+            <div class="sub">entry channels</div>
+          </div>
+        </div>
+
+        <div class="node">
+          <div class="node-top">
+            <span class="num n1">A</span>
+            <span class="node-title">Telegram bot</span>
+          </div>
+          <p>Text + inline buttons — ✅ Yes / ✖️ Cancel / 💬 Keep talking — routed into the agent loop.</p>
+          <div class="tools"><span class="tool">POST /api/telegram/webhook</span></div>
+        </div>
+
+        <div class="node">
+          <div class="node-top">
+            <span class="num n6">B</span>
+            <span class="node-title">Phone call · Twilio voice</span>
+          </div>
+          <p>Caller speaks the issue; a spoken "yes" files it, "cancel" → an are-you-sure prompt.</p>
+          <div class="tools"><span class="tool">POST /api/twilio/voice</span></div>
+        </div>
+
+        <div class="node">
+          <div class="node-top">
+            <span class="num n7">C</span>
+            <span class="node-title">Web chat</span>
+          </div>
+          <p>Describes the issue and drops intake photos — same agent loop.</p>
+          <div class="tools"><span class="tool" style="color:#5eead4;background:rgba(94,234,212,0.10);border-color:rgba(94,234,212,0.3)">POST /api/intake/*</span></div>
+        </div>
+
+        <div class="conv">
+          <div class="merge-note">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v6a4 4 0 0 0 4 4h6M17 8l3 3-3 3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            one agent, every channel
+          </div>
+        </div>
+
+        <div class="node" style="border-color:rgba(56,189,248,0.3)">
+          <div class="node-top">
+            <span class="pill todo">client → /api/*</span>
+          </div>
+          <p style="font-size:11px">Every channel only ever reaches our server via <code style="color:var(--sky);background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.22);padding:1px 5px;border-radius:5px">/api/*</code>. The CriticalAsset token never reaches the client.</p>
+        </div>
+      </div>
+
+      <!-- LANE 2: AGENT CORE -->
+      <div class="lane" style="border-color:rgba(245,158,11,0.32); padding:0; background:transparent;">
+        <div class="agent-shell">
+          <div class="agent-inner">
+            <div class="agent-head">
+              <span class="ring" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0a0f1c" stroke-width="1.8">
+                  <rect x="4.5" y="7" width="15" height="11" rx="3"/>
+                  <path d="M12 3v4M9 12h.01M15 12h.01" stroke-linecap="round"/>
+                  <path d="M2 12v2M22 12v2" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <div>
+                <div class="ttl">AI Agent — OpenAI (gpt-5-mini)</div>
+                <div class="sub">tool-using loop · the centerpiece</div>
+              </div>
+            </div>
+
+            <!-- THE LOOP -->
+            <div class="loop">
+              <span class="loop-caption">agent loop</span>
+              <div class="cycle">
+                <div class="step">
+                  <div class="k">01 · THINK</div>
+                  <div class="v">Reason</div>
+                  <div class="d">plan next step from context</div>
+                  <span class="arrow"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h11M9 3l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                </div>
+                <div class="step">
+                  <div class="k">02 · ACT</div>
+                  <div class="v">Call tool</div>
+                  <div class="d">invoke a typed tool</div>
+                  <span class="arrow"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h11M9 3l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                </div>
+                <div class="step">
+                  <div class="k">03 · OBSERVE</div>
+                  <div class="v">Read result</div>
+                  <div class="d">ingest tool output</div>
+                  <span class="arrow"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h11M9 3l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                </div>
+                <div class="step">
+                  <div class="k">04 · RESPOND</div>
+                  <div class="v">Reply / loop</div>
+                  <div class="d">answer or iterate</div>
+                </div>
+              </div>
+              <div class="loop-return">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                repeats until the report is ready / the student is answered
+              </div>
+            </div>
+
+            <!-- TOOLS -->
+            <div class="agent-tools">
+              <h5>Agent tools → CriticalAsset GraphQL &amp; Mongo</h5>
+              <div class="tool-grid">
+                <div class="tool-card">
+                  <div class="nm">match_location</div>
+                  <div class="ds">→ getLocations · confirm "where" against a REAL locationId (never invented)</div>
+                </div>
+                <div class="tool-card">
+                  <div class="nm">propose_report</div>
+                  <div class="ds">classify category + priority · draft a polished report to confirm</div>
+                </div>
+                <div class="tool-card">
+                  <div class="nm">list_student_orders</div>
+                  <div class="ds">look up a returning student's orders by phone / chat id</div>
+                </div>
+                <div class="tool-card">
+                  <div class="nm">add_change_request</div>
+                  <div class="ds">append-only note/photo on an existing order</div>
+                </div>
+                <div class="tool-card">
+                  <div class="nm gql">createWorkOrder</div>
+                  <div class="ds">on confirm · due in 30 days · + intake photos</div>
+                </div>
+                <div class="tool-card">
+                  <div class="nm">uploadAttachment</div>
+                  <div class="ds">presign → PUT → confirm · holds file keys</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LANE 3: API + STORES -->
+      <div class="lane">
+        <div class="lane-head">
+          <span class="ic">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.8">
+              <path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z"/>
+              <path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7" stroke-linecap="round"/>
+              <path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
+            </svg>
+          </span>
+          <div>
+            <div class="ttl">API &amp; Stores</div>
+            <div class="sub">server-side</div>
+          </div>
+        </div>
+
+        <div class="node" style="border-color:rgba(52,211,153,0.3)">
+          <div class="node-top">
+            <span class="num n3">G</span>
+            <span class="node-title">CriticalAsset GraphQL</span>
+          </div>
+          <p>Work orders · locations · users · file uploads.</p>
+          <div class="tools">
+            <span class="tool amber" style="color:var(--emerald);background:rgba(52,211,153,0.1);border-color:rgba(52,211,153,0.3)">workOrders</span>
+            <span class="tool amber" style="color:var(--emerald);background:rgba(52,211,153,0.1);border-color:rgba(52,211,153,0.3)">getLocations</span>
+            <span class="tool amber" style="color:var(--emerald);background:rgba(52,211,153,0.1);border-color:rgba(52,211,153,0.3)">fileUploads</span>
+          </div>
+        </div>
+
+        <div class="node" style="border-color:rgba(167,139,250,0.3)">
+          <div class="node-top">
+            <span class="num n4">M</span>
+            <span class="node-title">MongoDB <span class="mono" style="font-size:11px;color:var(--violet)">cityhacks</span></span>
+          </div>
+          <p>Stores what the API can't: student contact, order links, notes.</p>
+          <div class="collections" style="margin-top:9px">
+            <div class="coll"><div class="cn">students</div><div class="cf">phone · name? ·<br>workOrderIds[]</div></div>
+            <div class="coll"><div class="cn">conversations</div><div class="cf">phone? · channel<br>messages[] · draft</div></div>
+            <div class="coll"><div class="cn">changeRequests</div><div class="cf"><span class="hl">append-only</span><br>workOrderId · note · fileIds[]</div></div>
+            <div class="coll"><div class="cn">notifications</div><div class="cf">workOrderId · phone<br>lastStatusSent · history[]</div></div>
+          </div>
+        </div>
+
+        <div class="node" style="border-color:rgba(56,189,248,0.3)">
+          <div class="node-top">
+            <span class="num n6">D</span>
+            <span class="node-title">Operator Dashboard</span>
+          </div>
+          <p>Challenge-1 app at <code style="color:var(--sky);background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.22);padding:1px 5px;border-radius:5px">/</code> — new order lands as <span class="pill todo" style="margin-left:2px">To&nbsp;Do</span></p>
+        </div>
+
+        <div class="node" style="border-color:rgba(94,234,212,0.3)">
+          <div class="node-top">
+            <span class="num n7">N</span>
+            <span class="node-title">Status notifications</span>
+          </div>
+          <p>On a dashboard status change, the linked student is messaged on their own channel (Telegram bot / SMS).</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SERVER BOUNDARY + APPEND-ONLY ============ -->
+    <div class="backend">
+      <div class="boundary">
+        <span class="lock" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="5" y="11" width="14" height="9" rx="2"/>
+            <path d="M8 11V8a4 4 0 0 1 8 0v3" stroke-linecap="round"/>
+            <circle cx="12" cy="15.5" r="1.3" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <div>
+          <strong>Server-side boundary.</strong> The browser only calls our <code style="color:var(--emerald);background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.25);padding:1px 6px;border-radius:5px">/api/*</code> routes;
+          the CriticalAsset API token lives only on the server and never reaches the client. Tools execute server-side, then results stream back to the agent.
+        </div>
+      </div>
+
+      <!-- append-only callout spanning -->
+      <div class="svc" style="border-color:rgba(251,113,133,0.35); grid-column: 1 / -1; background:linear-gradient(180deg, rgba(40,12,20,0.45), rgba(10,15,28,0.5));">
+        <div class="svc-head">
+          <span class="ic" style="border-color:rgba(251,113,133,0.4)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="1.8">
+              <rect x="5" y="11" width="14" height="9" rx="2"/>
+              <path d="M8 11V8a4 4 0 0 1 8 0v3" stroke-linecap="round"/>
+              <path d="M12 4.5V1.5M19.5 12h3M1.5 12h3" stroke-linecap="round" stroke-width="1.4" opacity="0.0"/>
+            </svg>
+          </span>
+          <div>
+            <div class="ttl" style="color:var(--rose)">Append-only change-requests <span class="pill rose" style="margin-left:6px">add · never remove</span></div>
+            <div class="sub">flow 5 · stored as <code style="color:var(--rose);background:none">changeRequests</code></div>
+          </div>
+          <span style="margin-left:auto; display:flex; align-items:center; gap:10px;">
+            <span style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;border:1px solid rgba(251,113,133,0.45);background:rgba(251,113,133,0.08);color:var(--rose);font-family:var(--mono);font-size:18px;font-weight:700;">+</span>
+            <span style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;border:1px solid rgba(251,113,133,0.45);background:rgba(251,113,133,0.08);color:var(--rose);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke-linecap="round"/></svg>
+            </span>
+          </span>
+        </div>
+        <p style="margin:0;font-size:12px;color:var(--ink-dim)">
+          When a student adds a photo and/or a context note to an existing order, it is written as a <strong style="color:var(--rose)">new change-request</strong> —
+          existing report content is <strong style="color:var(--rose)">never deleted or edited</strong>. Operators see each addition surfaced on the dashboard as a timestamped entry.
+        </p>
+      </div>
+    </div>
+
+    <!-- ============ NUMBERED FLOW RAIL 1–7 ============ -->
+    <div class="rail">
+      <h3>Seven Flows · numbered &amp; directional</h3>
+      <div class="flow-steps">
+
+        <div class="fstep" style="--accent:var(--amber)">
+          <div class="badge n1">1</div>
+          <div class="ft">Intake</div>
+          <div class="fd">Student reports a building problem over <strong style="color:var(--amber)">Telegram</strong>, a <strong style="color:var(--amber)">phone call</strong>, or web chat — all into the one agent loop.</div>
+        </div>
+
+        <div class="fstep" style="--accent:var(--orange)">
+          <div class="badge n2">2</div>
+          <div class="ft">Locate + classify</div>
+          <div class="fd">Agent asks for + verifies a <strong style="color:var(--orange)">real building/address</strong> via <span class="mono" style="color:var(--sky)">match_location</span> (never invented), then sets <span class="mono" style="color:var(--orange)">category</span> + <span class="mono" style="color:var(--orange)">priority</span>.</div>
+        </div>
+
+        <div class="fstep" style="--accent:var(--emerald)">
+          <div class="badge n3">3</div>
+          <div class="ft">Confirmation gate</div>
+          <div class="fd"><strong style="color:var(--emerald)">Before any write</strong> — Telegram buttons or a spoken "yes" to confirm; <strong style="color:var(--emerald)">Cancel</strong> → an are-you-sure prompt.</div>
+        </div>
+
+        <div class="fstep" style="--accent:var(--violet)">
+          <div class="badge n4">4</div>
+          <div class="ft">Create work order</div>
+          <div class="fd">On confirm, <span class="mono" style="color:var(--emerald)">createWorkOrder</span> <strong style="color:var(--violet)">due in 30 days</strong> · links <span class="mono" style="color:var(--violet)">student ↔ order</span>. Lands <span class="pill todo">To&nbsp;Do</span>.</div>
+        </div>
+
+        <div class="fstep async" style="--accent:var(--rose)">
+          <div class="badge n5">5</div>
+          <div class="ft">Returning student</div>
+          <div class="fd">Known student → <span class="mono" style="color:var(--sky)">list_student_orders</span> → <span class="mono" style="color:var(--rose)">add_change_request</span> (<strong style="color:var(--rose)">append-only</strong>; never deletes/edits).</div>
+        </div>
+
+        <div class="fstep async" style="--accent:var(--sky)">
+          <div class="badge n6">6</div>
+          <div class="ft">Dashboard → notify</div>
+          <div class="fd">Operator changes the order (<span class="mono" style="color:var(--sky)">PATCH</span>) → the linked student is notified on their channel (Telegram bot / SMS) → logged in <span class="mono" style="color:var(--violet)">notifications</span>.</div>
+        </div>
+
+        <div class="fstep" style="--accent:#5eead4">
+          <div class="badge n7">7</div>
+          <div class="ft">One agent, every channel</div>
+          <div class="fd">The <strong style="color:#5eead4">same agent</strong> is shared across Telegram, voice, and web — one tool loop, one confirmation gate, no matter how the student arrives.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FOOTER ================= -->
+  <div class="footnote">
+    <div class="seq">
+      <b>happy path:</b>
+      <span>intake</span> →
+      <span>confirm&nbsp;(buttons&nbsp;/&nbsp;"yes")</span> →
+      <span>createWorkOrder&nbsp;(due&nbsp;+30d)</span> →
+      <span>dashboard&nbsp;To&nbsp;Do</span> ⇢
+      <span>operator&nbsp;PATCH</span> ⇢
+      <span>student&nbsp;notified</span>
+    </div>
+    <div>City Hacks · Challenge 2 — agentic intake → CriticalAsset work order · solid = sync &nbsp;·&nbsp; dashed = async/webhook</div>
+  </div>
+
+</div>
+</body>
+</html>

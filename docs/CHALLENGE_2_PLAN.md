@@ -46,16 +46,39 @@ orders, the agent asks **which one** first.
 
 ## Architecture
 ```
-                STUDENT                                         OPERATOR
-  report.<host> / /report (chat UI, "use client")        /  (Challenge-1 dashboard)
-        │  POST /api/intake/chat (AI agent, tools)               │ PATCH /api/workorders/:id
-        │  POST /api/intake/submit                               ▼
-        ▼                                              after update → look up linked
-  lib/ai.ts (Claude) ── tools ──┐                      student in Mongo → WhatsApp push
-        │                       ├─ lib/criticalasset.ts: getLocations, getCompanyUsers,
-        │                       │   createWorkOrder, uploadAttachment (reuse), updateWorkOrder
-        ├─ lib/mongo.ts (students, conversations, changeRequests, notifications)
-        └─ lib/whatsapp.ts (Twilio adapter | stub)  ← inbound webhook /api/whatsapp/webhook
+                       STUDENT-FACING INTAKE CHANNELS                                       OPERATOR
+                                                                                    /  (Challenge-1 dashboard)
+  ┌──────────────────┐   ┌──────────────────┐   ┌──────────────────┐                  reads work orders
+  │ Telegram bot     │   │ Twilio voice call │   │ Web chat         │                  from CriticalAsset
+  │ @city_hacks_     │   │ +1 855 449 7881   │   │ (intake UI,      │                        │
+  │ the_state_bot    │   │ <Gather> speech;  │   │ "use client")    │                        │ PATCH
+  │ text + inline    │   │ spoken confirm:   │   │ chat + report     │                        │ /api/workorders/:id
+  │ buttons:         │   │ "yes" submits,    │   │ editor + photos  │                        ▼
+  │ ✅ Yes / ✖️ Cancel│   │ "cancel"→sure?    │   │                  │              after update → look up the
+  │ / 💬 Keep talking │   │ (Twilio SMS too)  │   │                  │              linked student in Mongo →
+  │ Cancel → sure?   │   │                   │   │                  │              Twilio SMS status push
+  └────────┬─────────┘   └────────┬──────────┘   └────────┬─────────┘                        ▲
+           │ POST                 │ POST                  │ POST /api/intake/{chat,submit,    │
+           │ /api/telegram/       │ /api/twilio/          │             upload}               │
+           │   webhook            │   {voice,sms}         │                                   │
+           └──────────────────────┴───────────┬───────────┴───────────────────────────────────┘
+                                               ▼  (Next.js 16 route handlers, server-only)
+                              lib/ai.ts — OpenAI agent (gpt-5-mini), tool-use loop
+                                               │  tools:
+                                               │   match_location · list_student_orders
+                                               │   add_change_request (append-only) · propose_report
+                          ┌────────────────────┼─────────────────────────────────────────┐
+                          ▼                     ▼                                          ▼
+           CONFIRMATION GATE          lib/criticalasset.ts                       lib/mongo.ts  (db: cityhacks)
+   any WRITE (create OR change)   GraphQL · OAuth2 client-creds:                 conversations (per phone/chat),
+   needs explicit confirmation   getLocations, getCompanyUsers,                 students (phone ↔ work-order links),
+   — Telegram buttons OR          createWorkOrder (LIVE work order              changeRequests (append-only),
+   spoken "yes" — then commit.    on confirm), updateWorkOrder, uploads         notifications
+                                               │
+                                               ▼
+                                   CriticalAsset (live GraphQL API)
+
+  Dev exposure: a cloudflared tunnel publishes localhost so Twilio + Telegram can reach the webhooks.
 ```
 All secrets/tokens stay server-side (same pattern as Challenge 1: browser only calls our routes).
 

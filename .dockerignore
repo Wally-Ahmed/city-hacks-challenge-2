@@ -1,0 +1,17 @@
+node_modules
+.next
+.git
+.gitignore
+.env
+.env.*
+*.log
+npm-debug.log*
+.DS_Store
+.vscode
+docs
+README.md
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md
+**/CLAUDE.local.md
+DEPLOY.md

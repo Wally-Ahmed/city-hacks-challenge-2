@@ -499,6 +499,8 @@ export interface CreateWorkOrderArgs {
   workOrderType: string; // corrective_maintenance | emergency | …
   workOrderServiceCategory: string; // hvac | electrical | …
   executionPriority?: string; // low | medium | high | critical
+  startDate?: string; // ISO 8601; defaults to now
+  endDate?: string; // ISO 8601; defaults to now + 30 days (the work order's due date)
   assigneeUserId?: string;
   fileUploads?: { fileKey: string; fileName: string; contentType: string; size: number }[];
   attachments?: string[];
@@ -559,6 +561,7 @@ export async function createWorkOrder(
   args: CreateWorkOrderArgs,
 ): Promise<WorkOrder> {
   const assigneeId = args.assigneeUserId ?? process.env.DEFAULT_ASSIGNEE_ID;
+  const now = new Date();
   const input: Record<string, unknown> = {
     title: args.title,
     description: args.description,
@@ -566,6 +569,12 @@ export async function createWorkOrder(
     workOrderType: args.workOrderType,
     workOrderServiceCategory: args.workOrderServiceCategory,
     executionPriority: args.executionPriority,
+    // Schedule: starts now, due in 30 days. CriticalAsset's work-order due date
+    // IS endDate (it's surfaced as dueDate when read back).
+    startDate: args.startDate ?? now.toISOString(),
+    endDate:
+      args.endDate ??
+      new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString(),
     workOrderAssignments: assigneeId
       ? [{ userIds: [assigneeId], assignmentType: "responsible" }]
       : [],

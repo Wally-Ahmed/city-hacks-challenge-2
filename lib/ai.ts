@@ -8,6 +8,11 @@ import { getLocations } from "@/lib/criticalasset";
 import { addChangeRequest, getStudentByPhone } from "@/lib/mongo";
 
 const MODEL = process.env.OPENAI_MODEL ?? process.env.AI_MODEL ?? "gpt-4o";
+// Voice turns must answer within Twilio's ~15s webhook timeout. Reasoning models
+// (e.g. gpt-5-mini) can blow past it on tool-calling turns → Twilio "an
+// application error has occurred". The voice channel uses a fast, non-reasoning
+// model; override with OPENAI_VOICE_MODEL.
+const VOICE_MODEL = process.env.OPENAI_VOICE_MODEL ?? "gpt-4o";
 
 export const SERVICE_CATEGORIES = [
   "hvac",
@@ -40,7 +45,7 @@ export interface ReportProposal {
 }
 export interface AgentContext {
   phone?: string | null;
-  channel: "web" | "whatsapp";
+  channel: "web" | "whatsapp" | "sms" | "voice" | "telegram";
 }
 export interface AgentResult {
   reply: string;
@@ -55,7 +60,7 @@ function systemPrompt(ctx: AgentContext): string {
 
 Do this, in as few turns as possible:
 1. Understand the ISSUE — what's wrong, how bad, any safety concern.
-2. Resolve WHERE it is: call match_location to map the building/room to a real location. If the result is ambiguous, ask one short clarifying question. Never invent a location.
+2. Resolve WHERE it is — the ADDRESS/BUILDING is required. If the student hasn't given a building/address, ASK for it. Then call match_location to confirm it maps to a REAL CriticalAsset location (an actual building/address in the portfolio). If it's ambiguous or nothing matches, ask one short clarifying question and re-check. NEVER invent or guess a location — only continue once the address is confirmed against a real location.
 3. Acknowledge any PHOTOS the student attached (you can see attached images — describe what you see if helpful).
 4. When you have the issue + a resolved location + classification, write a POLISHED, professional work-order report and call propose_report with every field.
 
@@ -232,6 +237,8 @@ export async function runAgent(
     throw new Error("OPENAI_API_KEY is not set — add it to .env.local.");
   }
   const client = new OpenAI({ apiKey });
+  // Fast model on voice (Twilio's ~15s timeout); quality model on other channels.
+  const model = ctx.channel === "voice" ? VOICE_MODEL : MODEL;
 
   const convo: AgentMessage[] = [
     { role: "system", content: systemPrompt(ctx) },
@@ -241,7 +248,7 @@ export async function runAgent(
 
   for (let step = 0; step < 6; step++) {
     const res = await client.chat.completions.create({
-      model: MODEL,
+      model,
       max_completion_tokens: 1500,
       messages: convo,
       tools,

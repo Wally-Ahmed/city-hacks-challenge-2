@@ -606,15 +606,17 @@
   .hero-video .vph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 18px;
     background: radial-gradient(120% 120% at 50% 0%, rgba(249,115,22,0.12), transparent 60%), repeating-linear-gradient(45deg, rgba(31,44,70,0.18) 0 12px, transparent 12px 24px); }
   .hero-video .vplay { width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--amber), var(--orange)); box-shadow: 0 0 30px rgba(249,115,22,0.55); }
-  .hero-media { display: flex; gap: 12px; align-items: stretch; }
-  .hero-media .hero-video { flex: 1 1 auto; height: 340px; min-height: 0; min-width: 0; }
-  .hero-media .shot { height: 340px; width: auto; flex: 0 0 auto; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 34px -16px rgba(0,0,0,.55); cursor: zoom-in; display: block; transition: transform .15s ease, box-shadow .15s ease; }
+  .hero-media { display: flex; gap: 12px; align-items: flex-start; }
+  .hero-media .media-item { flex: 1 1 0; min-width: 0; }
+  .hero-media .hero-video { min-height: 0; }
+  .hero-media .shot { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: 0 12px 34px -16px rgba(0,0,0,.55); cursor: zoom-in; display: block; transition: transform .15s ease, box-shadow .15s ease; }
+  .hero-media .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .hero-media .shot:hover { transform: translateY(-3px); box-shadow: 0 18px 44px -16px rgba(0,0,0,.7); }
   .lightbox { position: fixed; inset: 0; background: rgba(5,8,16,.92); display: none; align-items: center; justify-content: center; z-index: 9999; cursor: zoom-out; padding: 24px; }
   .lightbox.open { display: flex; }
   .lightbox img { max-width: 94vw; max-height: 94vh; border-radius: 14px; box-shadow: 0 30px 90px -20px #000; }
-  @media (max-width: 880px) { .hero-media { flex-wrap: wrap; } .hero-media .hero-video { flex: 1 1 100%; height: auto; aspect-ratio: 16 / 9; } .hero-media .shot { height: auto; width: 47%; } }
-  @media (max-width: 560px) { .hero-actions { grid-template-columns: 1fr; } .hero-media .shot { width: 100%; max-width: 280px; } }
+  @media (max-width: 880px) { .hero-media { flex-wrap: wrap; } .hero-media .hero-video { flex: 1 1 100%; } .hero-media .shot { flex: 1 1 46%; } }
+  @media (max-width: 560px) { .hero-actions { grid-template-columns: 1fr; } .hero-media .shot { flex: 1 1 100%; } }
 </style>
 </head>
 <body>
@@ -686,11 +688,18 @@
       </a>
     </div>
     <div class="hero-media">
-      <div class="hero-video">
+      <div class="hero-video media-item" style="flex:1.778 1 0;aspect-ratio:16/9">
         <iframe src="https://www.youtube.com/embed/qlcaZBEdhL8" title="City Hacks Challenge 2 — Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
       </div>
-      <img class="shot" src="/screenshots/IMG_1455.PNG" alt="Telegram intake — reporting a building issue" loading="lazy" onclick="openShot(this.src, this.alt)">
-      <img class="shot" src="/screenshots/IMG_1458.png" alt="Telegram intake — confirming the work order" loading="lazy" onclick="openShot(this.src, this.alt)">
+      <div class="media-item shot" style="flex:0.462 1 0;aspect-ratio:1170/2532" onclick="openShot('/screenshots/IMG_1455.PNG','Telegram intake — reporting a building issue')">
+        <img src="/screenshots/IMG_1455.PNG" alt="Telegram intake — reporting a building issue" loading="lazy">
+      </div>
+      <div class="media-item shot" style="flex:0.462 1 0;aspect-ratio:1170/2532" onclick="openShot('/screenshots/IMG_1458.png','Telegram intake — confirming the work order')">
+        <img src="/screenshots/IMG_1458.png" alt="Telegram intake — confirming the work order" loading="lazy">
+      </div>
+      <div class="media-item shot" style="flex:1.6 1 0;aspect-ratio:1440/900" onclick="openShot('/screenshots/ch2-intake.png','Web intake — Start a New Request (/report)')">
+        <img src="/screenshots/ch2-intake.png" alt="Web intake — Start a New Request (/report)" loading="lazy">
+      </div>
     </div>
   </div>
 
